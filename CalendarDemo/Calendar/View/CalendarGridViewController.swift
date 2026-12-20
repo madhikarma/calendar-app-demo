@@ -20,6 +20,8 @@ final class CalendarGridViewController: UIViewController {
     init(viewModel: CalendarViewModel) {
         self.viewModel = viewModel
         self.displayedMonthIndex = viewModel.visibleMonthIndex
+        // Cells get a position, not a day, because the month may not have loaded yet.
+        // The SwiftUI content fills itself in when it does.
         self.cellRegistration = .init { cell, _, indexPath in
             cell.contentConfiguration = UIHostingConfiguration {
                 CalendarSlotView(slot: indexPath.item, monthIndex: indexPath.section, viewModel: viewModel)
@@ -129,6 +131,7 @@ extension CalendarGridViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         // The view model owns selection, not the collection view.
         collectionView.deselectItem(at: indexPath, animated: false)
+        // Nothing to select until the month has loaded.
         guard let day = viewModel.day(at: indexPath.item, inMonth: indexPath.section) else { return }
         viewModel.select(day.date)
     }

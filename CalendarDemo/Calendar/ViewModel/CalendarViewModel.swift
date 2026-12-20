@@ -19,7 +19,9 @@ final class CalendarViewModel {
     private(set) var selectedDate: Date?
     private(set) var visibleMonthIndex: Int
 
+    /// Days by month index. Kept for the view model's lifetime, so each month loads once.
     private var loadedMonths: [Int: [CalendarDay]] = [:]
+    /// Months whose last load failed. Cleared when a retry starts.
     private var failedMonths: Set<Int> = []
 
     private let service: any CalendarService
@@ -99,6 +101,7 @@ final class CalendarViewModel {
     /// Months that are already loaded are skipped. Call again to retry after a failure.
     func loadVisibleMonths() async {
         let index = visibleMonthIndex
+        // Run concurrently, so a slow neighbour doesn't delay the visible month.
         async let visible: Void = loadMonth(at: index)
         async let previous: Void = loadMonth(at: index - 1)
         async let next: Void = loadMonth(at: index + 1)
@@ -106,6 +109,7 @@ final class CalendarViewModel {
     }
 
     private func loadMonth(at index: Int) async {
+        // Neighbours can fall outside the range at either end.
         guard (0..<monthCount).contains(index), loadedMonths[index] == nil else { return }
         failedMonths.remove(index)
         do {

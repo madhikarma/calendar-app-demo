@@ -13,6 +13,7 @@ nonisolated protocol CalendarService: Sendable {
 }
 
 nonisolated enum CalendarServiceError: Error, Equatable {
+    /// The days don't fill the month's grid exactly, e.g. some are missing or out of order.
     case incompletePage
 }
 
@@ -23,6 +24,8 @@ nonisolated struct DefaultCalendarService: CalendarService {
 
     func days(forMonth month: Date) async throws -> [CalendarDay] {
         let days = try await repository.days(forMonth: month)
+        // The grid looks days up by position, so a short page would crash and a gap would
+        // put dates under the wrong weekday.
         guard isCompletePage(days, forMonth: month) else {
             throw CalendarServiceError.incompletePage
         }

@@ -28,6 +28,7 @@ struct CalendarView: View {
                 .frame(height: weekHeight * CGFloat(CalendarPageLayout.weeksPerMonth))
                 .overlay { loadingStatus }
         }
+        // Runs on appear and whenever the month changes, cancelling loads for the previous month.
         .task(id: viewModel.visibleMonthIndex) {
             await viewModel.loadVisibleMonths()
         }
@@ -38,6 +39,7 @@ struct CalendarView: View {
         }
     }
 
+    /// Covers the grid while the visible month has no days to show.
     @ViewBuilder
     private var loadingStatus: some View {
         if viewModel.didFailToLoadVisibleMonth {
@@ -50,6 +52,7 @@ struct CalendarView: View {
             }
         } else if viewModel.isLoadingVisibleMonth {
             ProgressView()
+                // Let swipes through, so the user can move on while a month loads.
                 .allowsHitTesting(false)
         }
     }

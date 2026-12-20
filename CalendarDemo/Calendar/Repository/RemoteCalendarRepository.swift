@@ -39,6 +39,9 @@ nonisolated struct RemoteCalendarRepository: CalendarRepository {
     }
 
     /// Reads `yyyy-MM-dd` as a day in the user's time zone.
+    ///
+    /// API dates are always Gregorian, whichever calendar the user has chosen. They are parsed
+    /// by hand because a date formatter can fail on days that have no midnight.
     private func startOfDay(from string: String) throws -> Date {
         var gregorian = Calendar(identifier: .gregorian)
         gregorian.timeZone = calendar.timeZone
@@ -53,6 +56,7 @@ nonisolated struct RemoteCalendarRepository: CalendarRepository {
 }
 
 nonisolated enum CalendarRepositoryError: Error, Equatable {
+    /// The backend sent a date that isn't in `yyyy-MM-dd` format.
     case invalidDate(String)
 }
 
