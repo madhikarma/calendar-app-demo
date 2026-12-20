@@ -40,3 +40,5 @@ Everything is in `CalendarDemo/Calendar/`:
 - The app target defaults to `MainActor` isolation; the test targets don't, so view model tests are marked `@MainActor`.
 - Member import visibility is on: import the defining module explicitly (e.g. `Combine` for `receive(on:)`).
 - UI tests use the identifiers `calendar.title`, `calendar.grid` and `selectedDate`.
+- CI (`.github/workflows/unit-tests.yml`) runs only the unit tests, on every pull request. Run UI tests locally.
+- The workflow pins Xcode 26.2 and the iPhone 17 / iOS 26.2 simulator. When changing versions, update it together with the commands above and `README.md`.
