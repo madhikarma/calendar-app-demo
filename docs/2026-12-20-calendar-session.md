@@ -1,8 +1,12 @@
 # Session notes: calendar component (20 December 2026)
 
-**Request:** a Calendar component using MVVM, with a UIKit collection view and SwiftUI cells.
+## Original prompt
 
-**Result:** a swipeable month calendar with single-date selection, shown in `ContentView`. All tests pass. See `CLAUDE.md` for the architecture and `calendar-report.html` for a visual version of these notes.
+> Make a Calendar component. Use MVVM architecture. Use UIKit collection view with SwiftUI cells
+
+## Outcome
+
+A swipeable month calendar with single-date selection, shown in `ContentView`. All tests pass. See `CLAUDE.md` for the architecture and `calendar-report.html` for a visual version of these notes.
 
 ## What was built
 
