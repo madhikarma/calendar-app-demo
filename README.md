@@ -71,6 +71,8 @@ CalendarViewModel(selectedDate: .now, monthsBefore: 0, monthsAfter: 12)
 xcodebuild test -scheme CalendarDemo -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'
 ```
 
+Unit tests also run on every pull request with [GitHub Actions](.github/workflows/unit-tests.yml).
+
 ## License
 
 Available under the MIT License. See [LICENSE](LICENSE).
