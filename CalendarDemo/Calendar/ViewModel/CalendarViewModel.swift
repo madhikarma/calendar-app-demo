@@ -6,17 +6,12 @@
 import Foundation
 import Observation
 
-/// Owns the calendar's state and date logic. Knows nothing about UIKit or SwiftUI.
+/// Owns the calendar's state. Knows nothing about UIKit or SwiftUI, or where its data comes from.
 ///
-/// Months are addressed by index, from `0` to `monthCount - 1`, and their days are
-/// computed on demand so that a wide range costs nothing up front.
+/// Months are addressed by index, from `0` to `monthCount - 1`, and are loaded
+/// as they come into view so that a wide range costs nothing up front.
 @Observable
 final class CalendarViewModel {
-    static let daysPerWeek = 7
-    /// Six weeks fit any month, which keeps every page the same height.
-    static let weeksPerMonth = 6
-    static let daysPerPage = daysPerWeek * weeksPerMonth
-
     let calendar: Calendar
     let monthCount: Int
 
@@ -24,14 +19,22 @@ final class CalendarViewModel {
     private(set) var selectedDate: Date?
     private(set) var visibleMonthIndex: Int
 
+    /// Days by month index. Kept for the view model's lifetime, so each month loads once.
+    private var loadedMonths: [Int: [CalendarDay]] = [:]
+    /// Months whose last load failed. Cleared when a retry starts.
+    private var failedMonths: Set<Int> = []
+
+    private let service: any CalendarService
     private let firstMonth: Date
     private let now: () -> Date
 
     /// - Parameters:
+    ///   - service: Where days are loaded from. Defaults to `CalendarDependencies`.
     ///   - monthsBefore: How many months can be browsed before the current one.
     ///   - monthsAfter: How many months can be browsed after the current one.
     init(
         calendar: Calendar = .current,
+        service: (any CalendarService)? = nil,
         selectedDate: Date? = nil,
         monthsBefore: Int = 120,
         monthsAfter: Int = 120,
@@ -42,6 +45,7 @@ final class CalendarViewModel {
         let currentMonth = calendar.startOfMonth(for: today)
 
         self.calendar = calendar
+        self.service = service ?? CalendarDependencies.makeService(calendar: calendar)
         self.now = now
         self.today = today
         self.monthCount = monthsBefore + monthsAfter + 1
@@ -70,16 +74,9 @@ final class CalendarViewModel {
         date.formatted(dateStyle.weekday(.wide).day().month(.wide).year())
     }
 
-    func day(at slot: Int, inMonth monthIndex: Int) -> CalendarDay {
-        let month = month(at: monthIndex)
-        let weekday = calendar.component(.weekday, from: month)
-        let leadingDays = (weekday - calendar.firstWeekday + Self.daysPerWeek) % Self.daysPerWeek
-        let date = calendar.startOfDay(for: calendar.date(byAdding: .day, value: slot - leadingDays, to: month)!)
-        return CalendarDay(
-            date: date,
-            number: calendar.component(.day, from: date),
-            isInDisplayedMonth: calendar.isDate(date, equalTo: month, toGranularity: .month)
-        )
+    /// Returns `nil` until the month has loaded.
+    func day(at slot: Int, inMonth monthIndex: Int) -> CalendarDay? {
+        loadedMonths[monthIndex]?[slot]
     }
 
     func isToday(_ day: CalendarDay) -> Bool {
@@ -88,6 +85,40 @@ final class CalendarViewModel {
 
     func isSelected(_ day: CalendarDay) -> Bool {
         day.date == selectedDate
+    }
+
+    // MARK: - Loading
+
+    var isLoadingVisibleMonth: Bool {
+        loadedMonths[visibleMonthIndex] == nil && !didFailToLoadVisibleMonth
+    }
+
+    var didFailToLoadVisibleMonth: Bool {
+        failedMonths.contains(visibleMonthIndex)
+    }
+
+    /// Loads the visible month and its neighbours, so that swiping shows days straight away.
+    /// Months that are already loaded are skipped. Call again to retry after a failure.
+    func loadVisibleMonths() async {
+        let index = visibleMonthIndex
+        // Run concurrently, so a slow neighbour doesn't delay the visible month.
+        async let visible: Void = loadMonth(at: index)
+        async let previous: Void = loadMonth(at: index - 1)
+        async let next: Void = loadMonth(at: index + 1)
+        _ = await (visible, previous, next)
+    }
+
+    private func loadMonth(at index: Int) async {
+        // Neighbours can fall outside the range at either end.
+        guard (0..<monthCount).contains(index), loadedMonths[index] == nil else { return }
+        failedMonths.remove(index)
+        do {
+            loadedMonths[index] = try await service.days(forMonth: month(at: index))
+        } catch {
+            // Cancelled because the user moved on, which isn't a failure.
+            guard !Task.isCancelled else { return }
+            failedMonths.insert(index)
+        }
     }
 
     // MARK: - Intents

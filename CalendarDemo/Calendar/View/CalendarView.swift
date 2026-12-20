@@ -25,12 +25,35 @@ struct CalendarView: View {
             CalendarGrid(viewModel: viewModel, visibleMonthIndex: viewModel.visibleMonthIndex)
                 // The controller keeps the view model it was created with.
                 .id(ObjectIdentifier(viewModel))
-                .frame(height: weekHeight * CGFloat(CalendarViewModel.weeksPerMonth))
+                .frame(height: weekHeight * CGFloat(CalendarPageLayout.weeksPerMonth))
+                .overlay { loadingStatus }
+        }
+        // Runs on appear and whenever the month changes, cancelling loads for the previous month.
+        .task(id: viewModel.visibleMonthIndex) {
+            await viewModel.loadVisibleMonths()
         }
         .onReceive(
             NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)
         ) { _ in
             viewModel.refreshToday()
+        }
+    }
+
+    /// Covers the grid while the visible month has no days to show.
+    @ViewBuilder
+    private var loadingStatus: some View {
+        if viewModel.didFailToLoadVisibleMonth {
+            ContentUnavailableView {
+                Label("Couldn't load this month", systemImage: "exclamationmark.triangle")
+            } actions: {
+                Button("Try Again") {
+                    Task { await viewModel.loadVisibleMonths() }
+                }
+            }
+        } else if viewModel.isLoadingVisibleMonth {
+            ProgressView()
+                // Let swipes through, so the user can move on while a month loads.
+                .allowsHitTesting(false)
         }
     }
 

@@ -57,13 +57,30 @@ CalendarViewModel(selectedDate: .now, monthsBefore: 0, monthsAfter: 12)
 
 ## Architecture
 
+```
+View → CalendarViewModel → CalendarService → CalendarRepository → APIClient → backend
+```
+
 | Layer | Type | Role |
 | --- | --- | --- |
 | Model | `CalendarDay` | One slot in a month's grid |
-| View model | `CalendarViewModel` | Selected date, visible month and date logic |
+| Networking | `APIClient` | Sends requests and decodes JSON |
+| Repository | `CalendarRepository` | Provides days from a local or remote source |
+| Service | `CalendarService` | Checks that each month's data is complete |
+| View model | `CalendarViewModel` | Selected date, visible month and loading state |
 | View | `CalendarView` | Header, weekday row and grid |
 | View | `CalendarGridViewController` | Collection view with one page per month |
 | View | `CalendarDayView` | SwiftUI cell content |
+
+### Connecting a backend
+
+The app currently uses `LocalCalendarRepository`, which computes days on the device. To load them from an API, return this repository in `CalendarDependencies`:
+
+```swift
+RemoteCalendarRepository(client: URLSessionAPIClient(baseURL: baseURL), calendar: calendar)
+```
+
+The endpoint and JSON format in `RemoteCalendarRepository` are placeholders, so update them to match your API.
 
 ## Tests
 
