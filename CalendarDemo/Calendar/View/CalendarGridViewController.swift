@@ -15,14 +15,14 @@ final class CalendarGridViewController: UIViewController {
 
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: Self.makeLayout())
 
-    private let cellRegistration: UICollectionView.CellRegistration<UICollectionViewCell, CalendarDay>
+    private let cellRegistration: UICollectionView.CellRegistration<UICollectionViewCell, IndexPath>
 
     init(viewModel: CalendarViewModel) {
         self.viewModel = viewModel
         self.displayedMonthIndex = viewModel.visibleMonthIndex
-        self.cellRegistration = .init { cell, _, day in
+        self.cellRegistration = .init { cell, _, indexPath in
             cell.contentConfiguration = UIHostingConfiguration {
-                CalendarDayView(day: day, viewModel: viewModel)
+                CalendarSlotView(slot: indexPath.item, monthIndex: indexPath.section, viewModel: viewModel)
             }
             .margins(.all, 0)
         }
@@ -75,21 +75,21 @@ final class CalendarGridViewController: UIViewController {
 
     private static func makeLayout() -> UICollectionViewLayout {
         let day = NSCollectionLayoutItem(layoutSize: .init(
-            widthDimension: .fractionalWidth(1 / CGFloat(CalendarViewModel.daysPerWeek)),
+            widthDimension: .fractionalWidth(1 / CGFloat(CalendarPageLayout.daysPerWeek)),
             heightDimension: .fractionalHeight(1)
         ))
         let week = NSCollectionLayoutGroup.horizontal(
             layoutSize: .init(
                 widthDimension: .fractionalWidth(1),
-                heightDimension: .fractionalHeight(1 / CGFloat(CalendarViewModel.weeksPerMonth))
+                heightDimension: .fractionalHeight(1 / CGFloat(CalendarPageLayout.weeksPerMonth))
             ),
             repeatingSubitem: day,
-            count: CalendarViewModel.daysPerWeek
+            count: CalendarPageLayout.daysPerWeek
         )
         let month = NSCollectionLayoutGroup.vertical(
             layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)),
             repeatingSubitem: week,
-            count: CalendarViewModel.weeksPerMonth
+            count: CalendarPageLayout.weeksPerMonth
         )
         let configuration = UICollectionViewCompositionalLayoutConfiguration()
         configuration.scrollDirection = .horizontal
@@ -108,7 +108,7 @@ extension CalendarGridViewController: UICollectionViewDataSource {
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        CalendarViewModel.daysPerPage
+        CalendarPageLayout.daysPerPage
     }
 
     func collectionView(
@@ -118,7 +118,7 @@ extension CalendarGridViewController: UICollectionViewDataSource {
         collectionView.dequeueConfiguredReusableCell(
             using: cellRegistration,
             for: indexPath,
-            item: viewModel.day(at: indexPath.item, inMonth: indexPath.section)
+            item: indexPath
         )
     }
 }
@@ -129,7 +129,8 @@ extension CalendarGridViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         // The view model owns selection, not the collection view.
         collectionView.deselectItem(at: indexPath, animated: false)
-        viewModel.select(viewModel.day(at: indexPath.item, inMonth: indexPath.section).date)
+        guard let day = viewModel.day(at: indexPath.item, inMonth: indexPath.section) else { return }
+        viewModel.select(day.date)
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {

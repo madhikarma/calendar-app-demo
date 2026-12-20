@@ -5,7 +5,22 @@
 
 import SwiftUI
 
-/// SwiftUI content of a collection view cell.
+/// SwiftUI content of a collection view cell. Empty until the cell's month has loaded.
+struct CalendarSlotView: View {
+    let slot: Int
+    let monthIndex: Int
+    let viewModel: CalendarViewModel
+
+    var body: some View {
+        if let day = viewModel.day(at: slot, inMonth: monthIndex) {
+            CalendarDayView(day: day, viewModel: viewModel)
+        } else {
+            Color.clear.accessibilityHidden(true)
+        }
+    }
+}
+
+/// A day in the grid.
 ///
 /// Reads selection and "today" from the observable view model, so visible cells
 /// update themselves without the collection view being reloaded.

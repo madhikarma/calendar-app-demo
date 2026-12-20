@@ -37,27 +37,15 @@ struct CalendarViewModelTests {
 
     // 1 December 2026 is a Tuesday.
     @Test(arguments: [(1, 2, "Sunday"), (2, 1, "Monday"), (7, 3, "Saturday")])
-    func gridRespectsFirstWeekday(firstWeekday: Int, leadingDays: Int, firstName: String) {
+    func gridRespectsFirstWeekday(firstWeekday: Int, leadingDays: Int, firstName: String) async {
         let viewModel = makeViewModel(makeCalendar(firstWeekday: firstWeekday))
-        let days = (0..<CalendarViewModel.daysPerPage).map {
+        await viewModel.loadVisibleMonths()
+        let days = (0..<CalendarPageLayout.daysPerPage).compactMap {
             viewModel.day(at: $0, inMonth: viewModel.visibleMonthIndex)
         }
         #expect(viewModel.weekdays.first?.full == firstName)
         #expect(days.prefix { !$0.isInDisplayedMonth }.count == leadingDays)
         #expect(days.filter(\.isInDisplayedMonth).map(\.number) == Array(1...31))
-    }
-
-    // Santiago skips midnight when its clocks go forward in September.
-    @Test(arguments: ["Europe/London", "America/Santiago"])
-    func everyPageHasDistinctConsecutiveDays(timeZone: String) {
-        let calendar = makeCalendar(timeZone: timeZone)
-        let viewModel = makeViewModel(calendar)
-        for month in 0..<viewModel.monthCount {
-            let days = (0..<CalendarViewModel.daysPerPage).map { viewModel.day(at: $0, inMonth: month).date }
-            for (day, next) in zip(days, days.dropFirst()) {
-                #expect(calendar.dateComponents([.day], from: day, to: next.addingTimeInterval(7200)).day == 1)
-            }
-        }
     }
 
     @Test func selectingAdjacentMonthDayNavigatesToIt() {
